@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBT TKA Bahasa Indonesia SMP</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0d1b3e;--emerald:#059669;--emerald2:#10b981;
+    --amber:#d97706;--amber2:#f59e0b;--red:#ef4444;
+    --bg:#f0fdf4;--card:#fff;--text:#1e293b;--muted:#64748b;
+    --border:#e2e8f0;--radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  /* ── VIOLATION OVERLAY ─────────────────────────── */
+  #violation-overlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(180,0,0,.97);
+    flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;}
+  #violation-overlay.show{display:flex;}
+  .viol-icon{font-size:72px;margin-bottom:16px;animation:shake .3s infinite;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .viol-title{font-size:26px;font-weight:800;color:#fff;margin-bottom:10px;}
+  .viol-sub{font-size:15px;color:rgba(255,255,255,.85);margin-bottom:8px;}
+  .viol-count{font-size:60px;font-weight:800;color:#ffd700;font-family:'JetBrains Mono',monospace;margin:10px 0;}
+  .viol-label{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:24px;}
+  .viol-btn{background:#ffd700;color:#1a1a1a;border:none;padding:14px 36px;border-radius:12px;
+    font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;}
+
+  /* ── HEADER ────────────────────────────────────── */
+  .header{background:linear-gradient(135deg,#064e3b 0%,#065f46 60%,#047857 100%);color:white;
+    position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(6,78,59,.4);}
+  .header-inner{max-width:960px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .header-badge{background:var(--amber2);color:#1a1a1a;font-weight:800;font-size:11px;
+    padding:3px 10px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase;}
+  .header h1{font-size:15px;font-weight:700;flex:1;}
+  .header h1 span{color:var(--amber2);}
+  #timer{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600;
+    background:rgba(255,255,255,.12);padding:6px 12px;border-radius:8px;color:#fff;
+    letter-spacing:1px;border:1px solid rgba(255,255,255,.2);transition:background .3s;white-space:nowrap;}
+  #timer.urgent{background:rgba(239,68,68,.4);animation:pulse .8s infinite;}
+  #lock-badge{background:rgba(255,200,0,.2);border:1px solid rgba(255,200,0,.5);color:#ffd700;
+    font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+
+  .progress-wrap{background:#064e3b;padding:0 20px 10px;}
+  .progress-inner{max-width:960px;margin:0 auto;}
+  .progress-info{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.6);margin-bottom:5px;}
+  .progress-bar{height:5px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--amber2));
+    border-radius:99px;transition:width .4s ease;}
+
+  /* ── MAIN ──────────────────────────────────────── */
+  .main{max-width:960px;margin:0 auto;padding:24px 16px;display:grid;gap:20px;}
+
+  /* ── NAVIGATOR ─────────────────────────────────── */
+  .nav-card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);}
+  .nav-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;}
+  .nav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:5px;}
+  .nav-btn{aspect-ratio:1;border:2px solid var(--border);background:white;border-radius:7px;
+    font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .18s;
+    color:var(--muted);display:flex;align-items:center;justify-content:center;}
+  .nav-btn:hover{border-color:var(--emerald2);color:var(--emerald);}
+  .nav-btn.answered{background:var(--navy);border-color:var(--navy);color:white;}
+  .nav-btn.active{background:var(--emerald);border-color:var(--emerald);color:white;transform:scale(1.12);}
+  .nav-btn.pgk{border-style:dashed;}
+  .nav-btn.bs-type{border-radius:50%;}
+  .legend{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);}
+  .legend-dot{width:12px;height:12px;border-radius:3px;border:2px solid;}
+
+  /* ── SOAL CARD ─────────────────────────────────── */
+  .soal-card{background:var(--card);border-radius:var(--radius);padding:24px;
+    box-shadow:0 2px 16px rgba(0,0,0,.07);animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .soal-meta{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .soal-num{background:var(--navy);color:white;font-size:13px;font-weight:800;padding:4px 14px;border-radius:8px;}
+  .tipe-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;}
+  .tipe-pg{background:#dbeafe;color:#1d4ed8;}
+  .tipe-pgk{background:#fef3c7;color:#b45309;}
+  .tipe-bs{background:#d1fae5;color:#065f46;}
+
+  .teks-box{background:#f8fff8;border:1px solid #bbf7d0;border-radius:10px;padding:16px;
+    margin-bottom:16px;font-size:13.5px;line-height:1.8;color:var(--text);}
+  .teks-label{font-size:10px;font-weight:700;color:var(--emerald);letter-spacing:.5px;
+    text-transform:uppercase;background:#dcfce7;padding:2px 8px;border-radius:4px;
+    display:inline-block;margin-bottom:8px;}
+  .instruksi{font-size:12.5px;color:#dc2626;font-weight:600;font-style:italic;margin-bottom:12px;
+    padding:6px 12px;background:#fff1f2;border-radius:6px;border:1px solid #fecdd3;}
+  .pertanyaan{font-size:15px;font-weight:600;color:var(--text);margin-bottom:14px;line-height:1.6;}
+
+  /* ── OPTIONS ───────────────────────────────────── */
+  .options{display:flex;flex-direction:column;gap:9px;}
+  .option-btn{display:flex;align-items:flex-start;gap:12px;padding:11px 15px;
+    border:2px solid var(--border);border-radius:10px;background:white;cursor:pointer;
+    font-family:inherit;font-size:13.5px;text-align:left;transition:all .18s;color:var(--text);line-height:1.5;}
+  .option-btn:hover:not(.disabled){border-color:var(--emerald2);background:#f0fdf4;}
+  .opt-label{min-width:28px;height:28px;background:var(--bg);border-radius:6px;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;
+    color:var(--navy);flex-shrink:0;}
+  .option-btn.selected{border-color:var(--emerald);background:#f0fdf4;}
+  .option-btn.selected .opt-label{background:var(--emerald);color:white;}
+  .option-btn.disabled{cursor:default;}
+  .option-btn.pgk-opt.selected .opt-label{background:var(--amber2);color:#1a1a1a;}
+
+  /* ── BS TABLE ──────────────────────────────────── */
+  .bs-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;}
+  .bs-table th{background:var(--navy);color:white;padding:9px 12px;font-size:11.5px;text-align:left;}
+  .bs-table th:last-child,.bs-table th:nth-last-child(2){text-align:center;width:70px;}
+  .bs-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  .bs-table tr:nth-child(even) td{background:#f8fff8;}
+  .bs-label{width:28px;font-weight:700;color:var(--navy);}
+  .bs-radio{display:flex;align-items:center;justify-content:center;}
+  .bs-radio input[type=radio]{display:none;}
+  .bs-radio label{width:30px;height:30px;border:2px solid var(--border);border-radius:50%;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;
+    transition:all .18s;background:white;}
+  .bs-radio label:hover{border-color:var(--emerald);}
+  .bs-radio.benar input:checked+label{border-color:var(--emerald);background:var(--emerald);color:white;}
+  .bs-radio.salah input:checked+label{border-color:var(--red);background:var(--red);color:white;}
+
+  /* ── PEMBAHASAN ────────────────────────────────── */
+  .pembahasan{margin-top:18px;border-top:2px dashed var(--border);padding-top:16px;
+    display:none;animation:fadeIn .3s ease;}
+  .pembahasan.show{display:block;}
+  .pemb-header{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;
+    text-transform:uppercase;margin-bottom:10px;}
+  .step{font-size:13px;color:var(--text);margin-bottom:5px;padding-left:18px;
+    position:relative;line-height:1.6;}
+  .step::before{content:"→";position:absolute;left:0;color:var(--emerald);font-weight:700;}
+  .jawaban-final{margin-top:10px;padding:10px 14px;background:#dcfce7;border-radius:8px;
+    font-weight:700;font-size:13.5px;color:#065f46;border:1px solid #86efac;}
+  .bs-pemb-row{border-bottom:1px solid var(--border);padding:7px 0;font-size:13px;}
+  .bs-pemb-label{font-weight:700;color:var(--navy);margin-right:6px;}
+  .bs-pemb-jawaban{display:inline-block;padding:1px 8px;border-radius:4px;
+    font-size:10px;font-weight:700;margin-right:6px;}
+  .bs-pemb-jawaban.benar{background:#dcfce7;color:#065f46;}
+  .bs-pemb-jawaban.salah{background:#fee2e2;color:#991b1b;}
+
+  /* ── ACTIONS ───────────────────────────────────── */
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+  .btn{padding:11px 22px;border-radius:10px;border:none;font-family:inherit;font-size:14px;
+    font-weight:700;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:7px;}
+  .btn-primary{background:var(--emerald);color:white;}
+  .btn-primary:hover{background:#047857;transform:translateY(-1px);}
+  .btn-outline{background:white;color:var(--navy);border:2px solid var(--border);}
+  .btn-outline:hover{border-color:var(--emerald);color:var(--emerald);}
+  .btn-accent{background:var(--amber2);color:#1a1a1a;}
+  .btn-accent:hover{background:var(--amber);}
+  .btn:disabled{opacity:.4;cursor:default;transform:none!important;}
+
+  /* ── RESULT ────────────────────────────────────── */
+  #result-screen{display:none;background:var(--card);border-radius:var(--radius);
+    padding:36px 24px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.1);animation:fadeIn .4s ease;}
+  .result-emoji{font-size:60px;margin-bottom:12px;}
+  .result-title{font-size:26px;font-weight:800;color:var(--navy);margin-bottom:6px;}
+  .result-sub{font-size:14px;color:var(--muted);margin-bottom:20px;}
+  .score-big{font-size:68px;font-weight:800;font-family:'JetBrains Mono',monospace;
+    color:var(--emerald);line-height:1;margin-bottom:6px;}
+  .score-label{font-size:13px;color:var(--muted);margin-bottom:20px;}
+  .predikat{display:inline-block;padding:6px 20px;border-radius:20px;
+    font-weight:700;font-size:14px;margin-bottom:20px;}
+
+  /* ── DONUT CHART (mobile-fixed) ─────────────────── */
+  .donut-section{margin:20px 0 24px;text-align:center;}
+  .donut-section-title{font-size:16px;font-weight:800;color:var(--navy);margin-bottom:16px;}
+  .donut-container{display:inline-block;position:relative;width:200px;height:200px;}
+  .donut-container canvas{display:block;}
+  .donut-center-text{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    pointer-events:none;
+  }
+  .donut-score-num{font-size:30px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--navy);line-height:1;}
+  .donut-score-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .donut-legend{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;justify-content:center;}
+  .donut-legend-item{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text);}
+  .donut-legend-dot{width:13px;height:13px;border-radius:3px;flex-shrink:0;}
+  .donut-total{font-size:12px;color:var(--muted);margin-top:8px;}
+
+  /* ── STATS GRID ────────────────────────────────── */
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .stat-box{padding:14px 8px;border-radius:12px;border:2px solid var(--border);}
+  .stat-box.correct-box{border-color:var(--emerald2);background:#dcfce7;}
+  .stat-box.wrong-box{border-color:var(--red);background:#fee2e2;}
+  .stat-box.skip-box{border-color:var(--border);background:#f8faff;}
+  .stat-num{font-size:26px;font-weight:800;}
+  .stat-lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+  .correct-box .stat-num{color:var(--emerald);}
+  .wrong-box .stat-num{color:var(--red);}
+
+  /* ── REVIEW ────────────────────────────────────── */
+  #review-section{display:none;margin-top:24px;}
+  .review-item{background:var(--card);border-radius:12px;padding:18px;margin-bottom:14px;
+    border-left:4px solid var(--border);box-shadow:0 1px 8px rgba(0,0,0,.05);}
+  .review-item.correct{border-left-color:var(--emerald);}
+  .review-item.wrong{border-left-color:var(--red);}
+
+  @media(max-width:600px){
+    .soal-card{padding:16px;}
+    .score-big{font-size:52px;}
+    .donut-container{width:170px;height:170px;}
+    .donut-score-num{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- VIOLATION OVERLAY -->
+<div id="violation-overlay">
+  <div class="viol-icon">🚨</div>
+  <div class="viol-title">PELANGGARAN TERDETEKSI!</div>
+  <div class="viol-sub">Kamu keluar dari halaman CBT selama ujian berlangsung!</div>
+  <div class="viol-count" id="viol-count">0</div>
+  <div class="viol-label">total pelanggaran</div>
+  <div style="color:rgba(255,255,255,.85);font-size:14px;margin-bottom:24px;max-width:320px;line-height:1.6;">
+    ⚠️ Setiap pelanggaran dicatat. Jika kamu mengulanginya, hasilmu akan otomatis dikumpulkan!
+  </div>
+  <button class="viol-btn" onclick="dismissViolation()">✅ Kembali ke Soal</button>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <span class="header-badge">TKA</span>
+    <h1>Latihan Soal <span>Bahasa Indonesia SMP</span></h1>
+    <span id="lock-badge">🔒 TERKUNCI</span>
+    <div id="timer">75:00</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-inner">
+      <div class="progress-info">
+        <span id="progress-text">Soal 1 dari 30</span>
+        <span id="answered-count">0 dijawab</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:3.3%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="nav-card">
+    <div class="nav-title">Navigator Soal</div>
+    <div class="nav-grid" id="nav-grid"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#0d1b3e;border-color:#0d1b3e"></div>Dijawab</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#059669;border-color:#059669"></div>Aktif</div>
+      <div class="legend-item"><div class="legend-dot" style="border-color:#94a3b8;border-style:dashed"></div>PG Kompleks</div>
+      <div class="legend-item"><div class="legend-dot" style="border-color:#94a3b8;border-radius:50%"></div>Benar/Salah</div>
+    </div>
+  </div>
+
+  <div id="soal-area">
+    <div class="soal-card" id="soal-card"></div>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <div id="result-screen"></div>
+  <div id="review-section"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// LOCK SYSTEM – Anti Keluar
+// ═══════════════════════════════════════════════════════
+let violationCount = 0;
+let examActive = true;
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playAlarm() {
+  try {
+    const ctx = getAudioCtx();
+    // Layered alarm: alternating beep pattern
+    const freqs = [880, 1100, 880, 1100, 880];
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.2);
+      gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.2);
+      gain.gain.linearRampToValueAtTime(0.6, ctx.currentTime + i * 0.2 + 0.02);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + i * 0.2 + 0.18);
+      osc.start(ctx.currentTime + i * 0.2);
+      osc.stop(ctx.currentTime + i * 0.2 + 0.2);
+    });
+  } catch(e){}
+}
+
+function triggerViolation() {
+  if (!examActive || submitted) return;
+  violationCount++;
+  document.getElementById('viol-count').textContent = violationCount;
+  document.getElementById('violation-overlay').classList.add('show');
+  playAlarm();
+  // Auto-submit jika pelanggaran >= 3
+  if (violationCount >= 3) {
+    setTimeout(() => {
+      document.getElementById('violation-overlay').classList.remove('show');
+      alert('⛔ Kamu telah melakukan 3 pelanggaran! Jawaban dikumpulkan secara otomatis.');
+      submitAll();
+    }, 2500);
+  }
+}
+
+function dismissViolation() {
+  document.getElementById('violation-overlay').classList.remove('show');
+  // Unlock audio context on user gesture
+  try { getAudioCtx().resume(); } catch(e){}
+}
+
+// Deteksi visibilitychange (ganti tab / minimize)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && examActive && !submitted) {
+    triggerViolation();
+  }
+});
+
+// Deteksi window blur (klik di luar window / task switch)
+window.addEventListener('blur', () => {
+  if (examActive && !submitted) {
+    triggerViolation();
+  }
+});
+
+// Blokir klik kanan
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+// Blokir F12, Ctrl+Shift+I, dll saat ujian
+document.addEventListener('keydown', e => {
+  if (!examActive || submitted) return;
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key))
+      || (e.ctrlKey && e.key === 'U')) {
+    e.preventDefault();
+    triggerViolation();
+  }
+});
+
+// Unlock AudioContext saat tap/klik pertama (mobile requirement)
+document.addEventListener('click', () => {
+  try { getAudioCtx().resume(); } catch(e){}
+}, {once: true});
+
+// ═══════════════════════════════════════════════════════
+// TEKS BACAAN
+// ═══════════════════════════════════════════════════════
+const teksData = {
+  teks1: {
+    label: "Teks Bacaan untuk Soal No. 1–3",
+    isi: `<div class="teks-label">Teks Informasi – Fenomena Aurora</div>
+<b>Aurora: Tari Cahaya di Langit Kutub</b><br>
+Aurora borealis di kutub utara dan aurora australis di kutub selatan adalah salah satu fenomena alam paling memukau di dunia. Cahaya berwarna-warni yang berkelip-kelip di langit malam ini bukan sekadar pertunjukan visual, melainkan hasil dari interaksi yang sangat kompleks antara partikel bermuatan dari matahari dengan medan magnet bumi.<br><br>
+Proses terbentuknya aurora dimulai dari matahari yang terus-menerus memancarkan aliran partikel bermuatan yang disebut angin matahari. Ketika partikel-partikel ini mencapai bumi, medan magnet bumi mengarahkan mereka menuju kutub. Di sana, partikel bertabrakan dengan atom-atom gas di atmosfer, terutama oksigen dan nitrogen. Tabrakan inilah yang menghasilkan cahaya berwarna-warni.<br><br>
+Warna aurora ditentukan oleh jenis gas dan ketinggian tabrakan. Oksigen pada ketinggian sekitar 100 km menghasilkan warna hijau yang paling sering terlihat. Oksigen pada ketinggian lebih dari 200 km menghasilkan warna merah. Sementara nitrogen menghasilkan warna biru dan ungu. Kombinasi warna-warna inilah yang menciptakan tampilan aurora yang begitu memesona.<br><br>
+Aurora paling sering terlihat di wilayah yang disebut "sabuk aurora", yaitu cincin di sekitar kutub dengan radius sekitar 2.500 km. Kota-kota seperti Tromsø di Norwegia, Fairbanks di Alaska, dan Rovaniemi di Finlandia terkenal sebagai destinasi terbaik untuk menyaksikan aurora. Aktivitas aurora meningkat mengikuti siklus matahari 11 tahun, dengan puncaknya disebut solar maximum.<br><br>
+<i>Sumber: Badan Antariksa Eropa (ESA), 2023</i>`
+  },
+  teks2: {
+    label: "Teks Bacaan untuk Soal No. 4–6",
+    isi: `<div class="teks-label">Puisi – Hujan di Bulan Juni</div>
+<div style="text-align:center;font-style:italic;line-height:2.2;font-size:13.5px">
+<b>Hujan di Bulan Juni</b><br><br>
+tak ada yang lebih tabah<br>
+dari hujan bulan Juni<br>
+dirahasiakannya rintik rindunya<br>
+kepada pohon berbunga itu<br><br>
+tak ada yang lebih bijak<br>
+dari hujan bulan Juni<br>
+dihapusnya jejak-jejak kakinya<br>
+yang ragu-ragu di jalan itu<br><br>
+tak ada yang lebih arif<br>
+dari hujan bulan Juni<br>
+dibiarkannya yang tak terucapkan<br>
+diserap akar pohon bunga itu<br><br>
+<small>(Sapardi Djoko Damono, 1989)</small>
+</div>`
+  },
+  teks3: {
+    label: "Teks Bacaan untuk Soal No. 7–9",
+    isi: `<div class="teks-label">Teks 1 – Artikel Sains</div>
+<b>Tidur Siang: Kebiasaan Malas atau Investasi Kesehatan?</b><br>
+Penelitian dari Universitas Harvard menunjukkan bahwa tidur siang selama 20–30 menit dapat meningkatkan kewaspadaan, memperbaiki suasana hati, dan meningkatkan produktivitas hingga 34%. Para peneliti menyebut tidur siang ideal ini sebagai "power nap". Berbeda dengan tidur siang panjang yang bisa menyebabkan sleep inertia — perasaan pusing dan bingung saat bangun — power nap memberikan manfaat maksimal tanpa efek samping.<br><br>
+Negara-negara Mediterania seperti Spanyol dan Italia sudah lama mengenal tradisi tidur siang (siesta). Bahkan beberapa perusahaan teknologi di Silicon Valley kini menyediakan ruang tidur siang khusus bagi karyawannya setelah riset menunjukkan peningkatan signifikan dalam kreativitas dan pemecahan masalah.<br><br>
+<div class="teks-label">Teks 2 – Opini Siswa</div>
+<b>Tidur Siang di Sekolah? Jangan Dulu!</b><br>
+Di Indonesia, tidur siang di sekolah masih dianggap perilaku tidak sopan dan tidak serius. Padahal, banyak siswa yang justru tidak bisa berkonsentrasi penuh pada pelajaran siang hari karena kelelahan. Permasalahannya bukan pada tidur siangnya, melainkan pada sistem sekolah kita yang belum mengakui kebutuhan biologis siswa.<br><br>
+Beberapa sekolah di Jepang dan China justru sudah menerapkan waktu istirahat tidur siang resmi selama 20–30 menit. Hasilnya? Nilai ujian siswa meningkat rata-rata 10%. Mungkin sudah saatnya sekolah-sekolah di Indonesia mempertimbangkan hal serupa, daripada memaksa siswa untuk tetap "terlihat" belajar padahal pikirannya sudah tidak di kelas.`
+  },
+  teks4: {
+    label: "Teks Bacaan untuk Soal No. 10–12",
+    isi: `<div class="teks-label">Teks Prosedur – Cara Membuat Teh Kombucha</div>
+<b>Kombucha: Minuman Fermentasi Kaya Manfaat</b><br>
+Kombucha adalah minuman teh yang difermentasi menggunakan kultur simbiotik bakteri dan ragi yang disebut SCOBY (Symbiotic Culture Of Bacteria and Yeast). Minuman ini kaya probiotik dan diyakini bermanfaat untuk kesehatan pencernaan.<br><br>
+<b>Bahan:</b><br>
+• 2 liter air matang<br>
+• 8 kantong teh hitam atau teh hijau<br>
+• 200 gram gula pasir<br>
+• 1 buah SCOBY aktif beserta starter liquid-nya (200 ml)<br>
+• Toples kaca besar berukuran minimal 3 liter<br>
+• Kain bersih atau kertas kopi dan karet gelang<br><br>
+<b>Langkah-langkah:</b><br>
+1. Rebus air hingga mendidih. Masukkan kantong teh, biarkan terendam selama 10–15 menit.<br>
+2. Angkat kantong teh. Tambahkan gula dan aduk hingga larut sempurna. Biarkan teh manis ini dingin hingga suhu ruangan. Jangan memasukkan SCOBY ke dalam teh yang masih panas karena akan mematikannya.<br>
+3. Tuangkan teh manis yang sudah dingin ke dalam toples kaca. Masukkan SCOBY dan starter liquid ke dalamnya.<br>
+4. Tutup mulut toples dengan kain bersih dan ikat dengan karet gelang. Jangan gunakan penutup kedap udara karena proses fermentasi membutuhkan sirkulasi udara.<br>
+5. Simpan toples di tempat yang hangat (suhu 20–30°C) dan tidak terkena sinar matahari langsung selama 7–14 hari.<br>
+6. Cicipi kombucha setelah 7 hari. Jika sudah cukup asam sesuai selera, kombucha siap disaring dan dikemas dalam botol kaca.<br>
+7. Simpan dalam kulkas. Kombucha dapat bertahan hingga 1 bulan di dalam kulkas.<br><br>
+<i>Catatan: Rasa yang semakin asam menunjukkan fermentasi yang berhasil. SCOBY baru akan terbentuk di permukaan setiap proses fermentasi.</i>`
+  },
+  teks5: {
+    label: "Teks Bacaan untuk Soal No. 13–15",
+    isi: `<div class="teks-label">Teks Fiksi – Cerpen: Kacamata Nenek</div>
+Nenek selalu mencari kacamatanya hampir setiap pagi. Padahal, kacamata itu tidak pernah jauh-jauh dari nenek sendiri. Kadang ada di atas kepalanya. Kadang menggantung di lehernya. Sekali waktu bahkan ada di tangannya sementara nenek terus bertanya, "Di mana ya kacamata nenek?"<br><br>
+Dulu, hal itu membuat Reza kesal. Ia merasa membuang waktu sebelum berangkat sekolah hanya untuk membantu nenek mencari barang yang tidak benar-benar hilang. Tapi setelah insiden hari itu, Reza tidak pernah lagi mengeluh.<br><br>
+Hari itu, Nenek duduk sendiri di teras. Matanya memandang jauh ke arah jalan yang kosong. "Nenek menunggu siapa?" tanya Reza.<br><br>
+"Ayahmu," jawab Nenek pelan. "Biasanya jam segini dia pulang dari sawah."<br><br>
+Reza terdiam. Ayahnya sudah meninggal tiga tahun yang lalu.<br><br>
+Ia tidak mengoreksi neneknya. Ia hanya duduk di sebelah nenek dan berkata, "Mungkin sebentar lagi, Nek."<br><br>
+Nenek tersenyum kecil. "Iya. Sebentar lagi."<br><br>
+Malam itu Reza menangis diam-diam di kamarnya. Bukan karena sedih. Tapi karena ia baru mengerti bahwa ada bentuk kasih sayang yang lebih penting dari sekadar menjawab dengan benar: yaitu menemani tanpa menghakimi.`
+  },
+  teks6: {
+    label: "Teks Bacaan untuk Soal No. 16–18",
+    isi: `<div class="teks-label">Teks Laporan Observasi – Keistimewaan Eceng Gondok</div>
+Eceng gondok (Eichhornia crassipes) adalah tanaman air yang sering dianggap sebagai hama di perairan Indonesia. Tanaman ini berkembang biak sangat cepat — satu tanaman dapat membelah diri menjadi dua hanya dalam 12 hari. Pertumbuhannya yang tak terkendali sering menutupi permukaan danau dan sungai, sehingga menghambat cahaya matahari masuk ke dalam air dan mengganggu ekosistem perairan.<br><br>
+Namun di balik reputasinya sebagai gulma perairan, eceng gondok menyimpan potensi besar yang belum banyak diketahui. Tanaman ini terbukti mampu menyerap logam berat seperti timbal, merkuri, dan kadmium dari air yang tercemar — sebuah kemampuan yang disebut fitoremediasi. Dalam 24 jam, eceng gondok mampu menyerap hingga 65% timbal yang ada di dalam air.<br><br>
+Selain itu, eceng gondok kering dapat diolah menjadi berbagai produk bernilai ekonomi tinggi. Serat eceng gondok yang kuat digunakan untuk membuat kerajinan tangan seperti tas, tikar, dan topi. Beberapa sentra kerajinan di Jawa Tengah dan Yogyakarta bahkan berhasil mengekspor produk berbahan eceng gondok ke Eropa dan Amerika.<br><br>
+Lebih jauh, eceng gondok yang telah menyerap limbah logam berat tidak boleh dibuang sembarangan. Tanaman yang telah menyerap kontaminan tersebut harus diproses secara khusus agar logam beratnya tidak kembali mencemari lingkungan. Penelitian terkini mengarah pada pengembangan metode pemrosesan yang aman dan ekonomis untuk menangani eceng gondok pasca-fitoremediasi.<br><br>
+<i>Sumber: Jurnal Biologi Perairan Indonesia, Vol. 12, 2023</i>`
+  },
+  teks7: {
+    label: "Teks Bacaan untuk Soal No. 19–21",
+    isi: `<div class="teks-label">Teks Fiksi – Cerpen: Dua Sisi Jendela</div>
+Kamar 12 dan kamar 13 di panti jompo itu dipisahkan oleh tembok tipis. Di kamar 12 ada Pak Hasan, mantan guru SD yang rambutnya sudah putih semua. Di kamar 13 ada Bu Mira, mantan penjahit yang matanya sudah tidak sejelas dulu.<br><br>
+Setiap sore, mereka duduk di kursi masing-masing dekat jendela. Pak Hasan memandang taman dari jendelanya. Bu Mira mendengarkan suara burung dari jendelanya.<br><br>
+Suatu hari, Pak Hasan mengetuk tembok. "Bu Mira, hari ini ada kupu-kupu kuning yang sangat cantik di taman."<br><br>
+Bu Mira tersenyum. "Saya tidak bisa melihatnya, Pak. Tapi saya bisa mendengar suara cericap burung pipit dari pohon belimbing."<br><br>
+Pak Hasan tertawa pelan. "Saya sudah lama tidak memperhatikan suara burung."<br><br>
+Sejak hari itu, mereka menjadi pengantar hari satu sama lain. Pak Hasan menggambarkan apa yang dilihatnya: bunga yang mekar, kucing yang lewat, anak-anak yang bermain. Bu Mira menceritakan apa yang didengarnya: suara hujan, gemerisik daun, kicau burung saat fajar.<br><br>
+Dunia mereka jauh lebih luas dari ukuran kamar mereka masing-masing.<br><br>
+Suatu pagi, perawat menemukan Bu Mira sudah tidak bernafas dengan tenang di tempat tidurnya. Di mejanya ada secarik kertas: "Terima kasih sudah meminjamkan matamu, Pak Hasan. Saya pergi sambil membayangkan kupu-kupu kuning itu."`
+  },
+  teks8: {
+    label: "Teks Bacaan untuk Soal No. 22–24",
+    isi: `<div class="teks-label">Teks Eksposisi – Bahaya Fast Fashion bagi Lingkungan</div>
+Industri fashion adalah salah satu pencemar lingkungan terbesar di dunia, menempati posisi kedua setelah industri minyak. Fenomena fast fashion — produksi pakaian murah dalam jumlah besar dengan pergantian model yang sangat cepat — menjadi akar masalahnya. Merek-merek fast fashion bisa merilis hingga 52 koleksi baru per tahun, berbeda jauh dari merek fashion tradisional yang biasanya hanya meluncurkan 2–4 koleksi per tahun.<br><br>
+Dampak lingkungan dari industri ini sangat mengkhawatirkan. Industri fashion bertanggung jawab atas 10% emisi karbon global, lebih besar dari emisi gabungan seluruh penerbangan internasional dan pelayaran. Proses pewarnaan tekstil menghasilkan 20% polusi air tawar dunia. Setiap tahun, sekitar 92 juta ton limbah tekstil dihasilkan oleh industri ini — setara dengan satu truk sampah tekstil setiap detiknya.<br><br>
+Selain itu, banyak pakaian fast fashion mengandung serat sintetis seperti poliester yang tidak dapat terurai secara alami. Ketika dicuci, serat-serat mikro ini terlepas dan mencemari saluran air, berakhir di lautan, dan pada akhirnya masuk ke dalam rantai makanan.<br><br>
+Solusinya ada di tangan konsumen. Memilih pakaian berkualitas yang tahan lama, membeli pakaian bekas (thrifting), memperbaiki pakaian yang rusak, dan mendukung merek-merek yang berkomitmen pada praktik fashion berkelanjutan adalah langkah-langkah yang bisa diambil siapa pun untuk mengurangi dampak buruk fast fashion.<br><br>
+<i>Sumber: Ellen MacArthur Foundation, Fashion and the Circular Economy, 2022</i>`
+  },
+  teks9: {
+    label: "Teks Bacaan untuk Soal No. 25–27",
+    isi: `<div class="teks-label">Teks Informasi – Sejarah Wayang dan Pengaruhnya</div>
+Wayang adalah seni pertunjukan tradisional Indonesia yang telah berusia lebih dari seribu tahun. Pada tahun 2003, UNESCO secara resmi mengakui wayang kulit sebagai Warisan Budaya Takbenda Kemanusiaan. Pengakuan ini tidak diberikan begitu saja — UNESCO menilai wayang sebagai ekspresi budaya yang memiliki kedalaman filosofis, artistik, dan nilai kemanusiaan yang luar biasa.<br><br>
+Wayang bukan sekadar hiburan. Lakon-lakon wayang yang bersumber dari epos Mahabharata dan Ramayana mengandung pelajaran tentang kebijaksanaan, keadilan, kesetiaan, dan perjuangan antara kebaikan dan kejahatan. Seorang dalang yang terampil bukan hanya seorang penghibur, tapi juga seorang filsuf, pemimpin upacara, dan penjaga nilai-nilai moral masyarakat.<br><br>
+Di era modern, wayang menghadapi tantangan besar. Generasi muda semakin jarang menonton pertunjukan wayang semalam suntuk yang bisa berlangsung 8–10 jam. Sebagai respons, para dalang muda berinovasi: mempersingkat durasi, mengintegrasikan musik elektronik, bahkan memadukan cerita wayang dengan isu-isu kontemporer seperti korupsi, lingkungan, dan kesehatan mental.<br><br>
+Inovasi ini menuai pro dan kontra. Ada yang menganggapnya sebagai pengkhianatan terhadap tradisi. Namun ada pula yang melihatnya sebagai strategi bertahan yang cerdas: lebih baik wayang berubah sedikit daripada punah sama sekali.`
+  },
+  teks10: {
+    label: "Teks Bacaan untuk Soal No. 28–30",
+    isi: `<div class="teks-label">Teks Fiksi – Cerpen: Penjual Balon di Alun-alun</div>
+Setiap Minggu pagi, ada seorang kakek tua yang berjualan balon di alun-alun kota. Balon-balonnya berwarna-warni: merah, kuning, hijau, biru, ungu. Selalu ada sekitar 30 balon yang ia pegang erat talinya.<br><br>
+Suatu hari, seorang anak kecil mendekatinya. "Kek, kalau balon hitam, bisa terbang juga?"<br><br>
+Kakek itu berhenti sejenak. Ia memandang anak kecil itu dengan mata yang penuh kehangatan. Lalu ia merogoh sakunya dan mengeluarkan sebuah balon hitam yang kempes. Ia meniupnya hingga mengembang, lalu melepaskannya.<br><br>
+Balon hitam itu perlahan naik, melayang bersama balon-balon berwarna lain di langit.<br><br>
+"Kamu lihat?" kata Kakek. "Bukan warnanya yang membuat balon bisa terbang. Tapi apa yang ada di dalamnya."<br><br>
+Anak kecil itu menatap ke langit, mengikuti perjalanan balon hitam yang semakin tinggi. Ia mengangguk pelan, meski mungkin belum sepenuhnya mengerti.<br><br>
+Tapi ada seorang ibu di bangku taman yang mendengar percakapan itu. Perempuan yang sudah sebulan tidak keluar rumah karena merasa tidak berguna setelah kehilangan pekerjaannya. Ia menatap balon hitam yang sudah hampir tidak terlihat di langit cerah itu.<br><br>
+Dan untuk pertama kalinya dalam sebulan, ia tersenyum.`
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// DATA SOAL – 30 Soal Baru sesuai Matriks PUSMENDIK
+// ═══════════════════════════════════════════════════════
+const soalData = [
+
+  // ── SOAL 1–3: Aurora ──────────────────────────────────
+  {no:1,tipe:"pg",teksKey:"teks1",
+   tanya:"Istilah 'angin matahari' dalam teks tersebut mengacu pada ....",
+   opsi:["Angin kencang yang berasal dari arah kutub utara","Aliran partikel bermuatan yang terus dipancarkan oleh matahari","Gelombang cahaya inframerah yang dipancarkan matahari ke bumi","Badai magnetik yang muncul di permukaan matahari saat solar maximum"],
+   jawaban:"B",
+   pembahasan:["Teks menyebutkan secara eksplisit: 'matahari yang terus-menerus memancarkan aliran partikel bermuatan yang disebut angin matahari'.","Jadi angin matahari adalah aliran partikel bermuatan dari matahari, bukan angin atau gelombang cahaya."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:2,tipe:"pgk",teksKey:"teks1",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Faktor apa saja yang menentukan warna aurora berdasarkan informasi dalam teks?",
+   opsi:["A. Jenis gas yang bertabrakan dengan partikel matahari","B. Ketinggian terjadinya tabrakan di atmosfer","C. Kecepatan angin matahari pada saat itu","D. Intensitas cahaya bulan di langit kutub"],
+   jawaban:["A","B"],
+   pembahasan:["Teks menyebutkan 'Warna aurora ditentukan oleh jenis gas dan ketinggian tabrakan' → A & B BENAR","Kecepatan angin matahari tidak disebutkan memengaruhi warna → C SALAH","Cahaya bulan tidak disebutkan dalam teks → D SALAH"],
+   jawabanFinal:"✅ Jawaban: A, B"},
+
+  {no:3,tipe:"bs",teksKey:"teks1",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan isi teks tentang aurora?",
+   pernyataan:[
+     {label:"A",teks:"Oksigen pada ketinggian lebih dari 200 km menghasilkan warna hijau pada aurora.",jawaban:"Salah",pemb:"Teks menyebutkan oksigen di ketinggian >200 km menghasilkan warna MERAH. Warna hijau dihasilkan oksigen di sekitar 100 km ✗"},
+     {label:"B",teks:"Aurora paling sering diamati pada wilayah berjarak sekitar 2.500 km dari kutub.",jawaban:"Benar",pemb:"Teks: 'sabuk aurora, yaitu cincin di sekitar kutub dengan radius sekitar 2.500 km' ✓"},
+     {label:"C",teks:"Aktivitas aurora mencapai puncaknya pada periode yang disebut solar maximum.",jawaban:"Benar",pemb:"Teks: 'Aktivitas aurora meningkat mengikuti siklus matahari 11 tahun, dengan puncaknya disebut solar maximum' ✓"}
+   ]},
+
+  // ── SOAL 4–6: Puisi Hujan ────────────────────────────
+  {no:4,tipe:"pg",teksKey:"teks2",
+   tanya:"Apa makna kata 'tabah' pada larik 'tak ada yang lebih tabah dari hujan bulan Juni'?",
+   opsi:["Mampu menahan diri dari mengungkapkan perasaan yang terpendam","Gigih berjuang melawan rintangan yang ada di depannya","Rela berkorban demi kebaikan orang yang dicintai","Berani menghadapi kenyataan yang menyakitkan dengan tegar"],
+   jawaban:"A",
+   pembahasan:["Konteks puisi: hujan 'merahasiakan rintik rindunya' dan 'menghapus jejak ragu-ragu'.","Hujan digambarkan mampu menyembunyikan perasaannya (rindu) tanpa mengungkapkannya.","Dalam konteks ini, 'tabah' bermakna kemampuan menahan dan tidak mengungkapkan perasaan terpendam."],
+   jawabanFinal:"✅ Jawaban: A"},
+
+  {no:5,tipe:"pgk",teksKey:"teks2",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Citraan apa saja yang digunakan dalam puisi 'Hujan di Bulan Juni'?",
+   opsi:["A. Citraan gerak (kinestetik) — terlihat dari gambaran hujan yang bergerak","B. Citraan penglihatan (visual) — terlihat dari gambaran jejak kaki di jalan","C. Citraan pendengaran (auditif) — terlihat dari bunyi rintik hujan","D. Citraan perasaan/batin — terlihat dari perasaan rindu yang dirahasiakan"],
+   jawaban:["A","B","D"],
+   pembahasan:["'Dihapusnya jejak-jejak kakinya yang ragu-ragu di jalan itu' → ada gambaran gerakan menghapus → citraan gerak → A BENAR","Jejak-jejak kaki di jalan adalah gambaran visual → B BENAR","Puisi tidak secara eksplisit menggambarkan bunyi, hanya rintik yang abstrak → C kurang tepat","'Rintik rindunya' dan 'yang tak terucapkan' → perasaan/batin yang disembunyikan → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, B, D"},
+
+  {no:6,tipe:"bs",teksKey:"teks2",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Tiga siswa mendiskusikan tema puisi 'Hujan di Bulan Juni':\nAldi: Puisi ini bertemakan tentang kesetiaan yang tidak pernah terbalas.\nBela: Puisi ini bertemakan tentang perasaan yang disimpan dalam diam karena kebijaksanaan.\nCandra: Puisi ini bertemakan tentang kerinduan kepada seseorang yang sudah pergi.",
+   pernyataan:[
+     {label:"A",teks:"Pendapat Aldi tepat karena hujan terus-menerus menunggu pohon berbunga merespons rindu.",jawaban:"Salah",pemb:"Tema kesetiaan tidak terbalas tidak dikuatkan teks. Puisi lebih menekankan keputusan untuk diam, bukan tentang balasan atau kesetiaan ✗"},
+     {label:"B",teks:"Pendapat Bela paling tepat karena kata 'tabah', 'bijak', dan 'arif' menggambarkan keputusan untuk menyimpan perasaan.",jawaban:"Benar",pemb:"Ketiga kata sifat tersebut (tabah, bijak, arif) menggambarkan kebijaksanaan dalam menyimpan perasaan → pendapat Bela didukung teks ✓"},
+     {label:"C",teks:"Pendapat Candra ada kemungkinan benarnya karena 'rindu' secara eksplisit disebutkan dalam puisi.",jawaban:"Benar",pemb:"Kata 'rintik rindunya' memang ada dalam puisi, dan interpretasi kerinduan adalah salah satu kemungkinan yang sah ✓"}
+   ]},
+
+  // ── SOAL 7–9: Teks Tidur Siang ───────────────────────
+  {no:7,tipe:"pgk",teksKey:"teks3",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Apa saja persamaan antara Teks 1 dan Teks 2?",
+   opsi:["A. Keduanya menyebutkan durasi ideal tidur siang yaitu 20–30 menit","B. Keduanya menggunakan data dan fakta dari riset atau negara lain","C. Keduanya berpendapat bahwa tidur siang seharusnya diterapkan di sekolah","D. Keduanya menganggap tidur siang sebagai hal yang bermanfaat"],
+   jawaban:["A","B","D"],
+   pembahasan:["Teks 1: '20–30 menit', Teks 2: '20–30 menit' → keduanya menyebut durasi sama → A BENAR","Teks 1 menyebut Harvard & Mediterania, Teks 2 menyebut Jepang & China → B BENAR","Teks 1 tidak menyebutkan penerapan di sekolah secara eksplisit, hanya di perusahaan → C SALAH","Keduanya menyimpulkan manfaat tidur siang, meski dari sudut berbeda → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, B, D"},
+
+  {no:8,tipe:"pg",teksKey:"teks3",
+   tanya:"Berdasarkan kedua teks, simpulan yang paling tepat adalah ....",
+   opsi:["Tidur siang terbukti bermanfaat secara ilmiah, namun penerapannya di sekolah Indonesia masih terkendala budaya","Tidur siang sebaiknya dilakukan oleh semua orang tanpa mempertimbangkan kondisi dan kebutuhannya","Sekolah di Indonesia sudah siap menerapkan waktu tidur siang resmi seperti di Jepang dan China","Tidur siang yang terlalu panjang lebih baik daripada tidak tidur siang sama sekali"],
+   jawaban:"A",
+   pembahasan:["Teks 1 membuktikan manfaat ilmiah tidur siang.","Teks 2 membahas kendala budaya di sekolah Indonesia.","Menggabungkan keduanya, simpulan yang paling tepat adalah bahwa manfaatnya terbukti tapi kendalanya ada di budaya."],
+   jawabanFinal:"✅ Jawaban: A"},
+
+  {no:9,tipe:"bs",teksKey:"teks3",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan isi salah satu atau kedua teks?",
+   pernyataan:[
+     {label:"A",teks:"Tidur siang yang terlalu panjang dapat menyebabkan sleep inertia menurut Teks 1.",jawaban:"Benar",pemb:"Teks 1 menyebutkan 'tidur siang panjang yang bisa menyebabkan sleep inertia — perasaan pusing dan bingung saat bangun' ✓"},
+     {label:"B",teks:"Menurut Teks 2, sistem sekolah Indonesia sudah mengakui kebutuhan biologis siswa.",jawaban:"Salah",pemb:"Teks 2 justru menyebutkan 'sistem sekolah kita yang belum mengakui kebutuhan biologis siswa' — belum, bukan sudah ✗"},
+     {label:"C",teks:"Nilai ujian siswa di Jepang dan China meningkat setelah diterapkannya waktu tidur siang resmi.",jawaban:"Benar",pemb:"Teks 2: 'Hasilnya? Nilai ujian siswa meningkat rata-rata 10%' ✓"}
+   ]},
+
+  // ── SOAL 10–12: Teks Kombucha ─────────────────────────
+  {no:10,tipe:"pgk",teksKey:"teks4",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Hal apa saja yang harus diperhatikan agar proses fermentasi kombucha berhasil?",
+   opsi:["A. Teh manis harus benar-benar dingin sebelum SCOBY dimasukkan","B. Toples harus ditutup rapat dengan penutup kedap udara","C. Kombucha disimpan di tempat hangat dan tidak terkena matahari langsung","D. Starter liquid harus disertakan bersama SCOBY"],
+   jawaban:["A","C","D"],
+   pembahasan:["Langkah 2: 'Jangan memasukkan SCOBY ke dalam teh yang masih panas' → harus dingin → A BENAR","Langkah 4: 'Jangan gunakan penutup kedap udara' → B SALAH","Langkah 5: 'tempat yang hangat dan tidak terkena sinar matahari langsung' → C BENAR","Langkah 3: 'Masukkan SCOBY dan starter liquid ke dalamnya' → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, C, D"},
+
+  {no:11,tipe:"pg",teksKey:"teks4",
+   tanya:"Berdasarkan teks, apa yang akan terjadi jika SCOBY dimasukkan ke dalam teh yang masih panas?",
+   opsi:["Kombucha akan matang lebih cepat dari 7 hari","SCOBY akan mati sehingga proses fermentasi tidak berhasil","Rasa kombucha akan menjadi lebih asam dari biasanya","Toples kaca akan retak akibat perbedaan suhu"],
+   jawaban:"B",
+   pembahasan:["Teks secara eksplisit menyatakan: 'Jangan memasukkan SCOBY ke dalam teh yang masih panas karena akan mematikannya.'","Jika SCOBY mati, proses fermentasi tidak dapat berlangsung."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:12,tipe:"bs",teksKey:"teks4",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan isi teks prosedur tersebut?",
+   pernyataan:[
+     {label:"A",teks:"Kombucha dapat disimpan di dalam kulkas hingga satu bulan.",jawaban:"Benar",pemb:"Teks: 'Kombucha dapat bertahan hingga 1 bulan di dalam kulkas' ✓"},
+     {label:"B",teks:"Rasa kombucha yang semakin manis menunjukkan proses fermentasi yang berhasil.",jawaban:"Salah",pemb:"Teks menyebutkan 'Rasa yang semakin ASAM menunjukkan fermentasi yang berhasil', bukan semakin manis ✗"},
+     {label:"C",teks:"Setiap proses fermentasi akan menghasilkan SCOBY baru di permukaan.",jawaban:"Benar",pemb:"Catatan dalam teks: 'SCOBY baru akan terbentuk di permukaan setiap proses fermentasi' ✓"}
+   ]},
+
+  // ── SOAL 13–15: Cerpen Kacamata Nenek ────────────────
+  {no:13,tipe:"pg",teksKey:"teks5",
+   tanya:"Mengapa Reza tidak mengoreksi neneknya ketika nenek berkata menunggu ayah Reza?",
+   opsi:["Karena Reza tidak tahu bahwa ayahnya sudah meninggal","Karena Reza mengerti bahwa menemani lebih penting daripada menjawab dengan benar","Karena Reza takut membuat neneknya marah jika diberi tahu kebenaran","Karena Reza berharap ayahnya memang akan pulang sebentar lagi"],
+   jawaban:"B",
+   pembahasan:["Teks menyebutkan: 'ia baru mengerti bahwa ada bentuk kasih sayang yang lebih penting dari sekadar menjawab dengan benar: yaitu menemani tanpa menghakimi.'","Reza memilih untuk menemani daripada menyakiti nenek dengan kenyataan yang pahit."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:14,tipe:"bs",teksKey:"teks5",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan pesan dan isi cerpen?",
+   pernyataan:[
+     {label:"A",teks:"Sebelum insiden di teras, Reza merasa kesal ketika diminta membantu mencari kacamata nenek.",jawaban:"Benar",pemb:"Teks: 'Dulu, hal itu membuat Reza kesal. Ia merasa membuang waktu' ✓"},
+     {label:"B",teks:"Nenek Reza kehilangan kacamatanya karena lupa menyimpannya di tempat biasa.",jawaban:"Salah",pemb:"Kacamata tidak pernah benar-benar hilang — selalu ada di atas kepala, di leher, atau di tangan nenek. Bukan karena lupa menyimpan ✗"},
+     {label:"C",teks:"Reza menangis malam itu bukan karena sedih kehilangan ayahnya, melainkan karena mendapat pemahaman baru tentang kasih sayang.",jawaban:"Benar",pemb:"Teks: 'Malam itu Reza menangis diam-diam di kamarnya. Bukan karena sedih. Tapi karena ia baru mengerti...' ✓"}
+   ]},
+
+  {no:15,tipe:"pgk",teksKey:"teks5",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Nilai kehidupan apa yang terkandung dalam cerpen 'Kacamata Nenek' yang relevan dengan kehidupan sehari-hari?",
+   opsi:["A. Kasih sayang sejati diwujudkan dengan menemani tanpa menghakimi","B. Orang tua selalu lupa di mana menyimpan benda-benda penting mereka","C. Kebenaran tidak selalu harus diungkapkan jika lebih banyak menyakiti","D. Kesabaran dalam merawat orang yang kita kasihi adalah bentuk penghargaan"],
+   jawaban:["A","C","D"],
+   pembahasan:["'Menemani tanpa menghakimi' adalah pesan eksplisit cerpen → A BENAR","Ini terlalu umum dan bukan nilai yang disampaikan cerpen → B SALAH","Reza tidak mengoreksi nenek karena kebenaran itu akan menyakiti → C BENAR","Reza dengan sabar menemani nenek alih-alih mengeluh → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, C, D"},
+
+  // ── SOAL 16–18: Eceng Gondok ─────────────────────────
+  {no:16,tipe:"pg",teksKey:"teks6",
+   tanya:"Istilah 'fitoremediasi' dalam teks tersebut bermakna ....",
+   opsi:["Proses pengolahan limbah industri menggunakan bahan kimia tertentu","Kemampuan tanaman untuk menyerap zat berbahaya dari lingkungannya","Metode pembuatan pupuk organik dari tanaman air","Teknik budidaya tanaman di lingkungan air yang tercemar"],
+   jawaban:"B",
+   pembahasan:["Teks menyebutkan: 'eceng gondok terbukti mampu menyerap logam berat ... dari air yang tercemar — sebuah kemampuan yang disebut fitoremediasi.'","Fitoremediasi adalah kemampuan tanaman untuk menyerap/menetralisir zat berbahaya dari lingkungan."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:17,tipe:"pgk",teksKey:"teks6",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Informasi apa saja yang tersurat dalam teks tentang potensi ekonomi eceng gondok?",
+   opsi:["A. Serat eceng gondok dapat digunakan untuk membuat tas, tikar, dan topi","B. Produk eceng gondok telah diekspor ke Eropa dan Amerika","C. Eceng gondok dapat diolah menjadi bahan bakar alternatif","D. Sentra kerajinan eceng gondok terdapat di Jawa Tengah dan Yogyakarta"],
+   jawaban:["A","B","D"],
+   pembahasan:["Teks: 'membuat kerajinan tangan seperti tas, tikar, dan topi' → A BENAR","Teks: 'berhasil mengekspor produk berbahan eceng gondok ke Eropa dan Amerika' → B BENAR","Bahan bakar alternatif tidak disebutkan dalam teks → C SALAH","Teks: 'Beberapa sentra kerajinan di Jawa Tengah dan Yogyakarta' → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, B, D"},
+
+  {no:18,tipe:"bs",teksKey:"teks6",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang secara logis dapat disimpulkan dari teks?",
+   pernyataan:[
+     {label:"A",teks:"Eceng gondok yang telah menyerap logam berat justru berbahaya jika dibuang sembarangan.",jawaban:"Benar",pemb:"Teks: 'Tanaman yang telah menyerap kontaminan tersebut harus diproses secara khusus agar logam beratnya tidak kembali mencemari lingkungan' → membuang sembarangan = berbahaya ✓"},
+     {label:"B",teks:"Eceng gondok tidak memiliki dampak negatif sama sekali bagi ekosistem perairan.",jawaban:"Salah",pemb:"Teks menyebutkan pertumbuhan eceng gondok 'menutupi permukaan danau dan sungai' dan 'mengganggu ekosistem perairan' → ada dampak negatif ✗"},
+     {label:"C",teks:"Satu tanaman eceng gondok dapat berkembang menjadi dua tanaman dalam waktu 12 hari.",jawaban:"Benar",pemb:"Teks: 'satu tanaman dapat membelah diri menjadi dua hanya dalam 12 hari' ✓"}
+   ]},
+
+  // ── SOAL 19–21: Cerpen Dua Jendela ───────────────────
+  {no:19,tipe:"pg",teksKey:"teks7",
+   tanya:"Apa yang menyebabkan Pak Hasan dan Bu Mira menjadi saling berbagi cerita setiap hari?",
+   opsi:["Mereka berdua adalah mantan guru yang rindu mengajar murid-muridnya","Pak Hasan mengetuk tembok dan menceritakan kupu-kupu kuning, yang membuat Bu Mira merespons","Mereka kebetulan memiliki jendela yang menghadap ke arah yang sama","Perawat panti jompo yang memperkenalkan mereka dan menyarankan agar saling bercerita"],
+   jawaban:"B",
+   pembahasan:["Peristiwa pemicu: 'Suatu hari, Pak Hasan mengetuk tembok. \"Bu Mira, hari ini ada kupu-kupu kuning...\"'","Dari percakapan itulah kebiasaan saling bercerita dimulai."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:20,tipe:"pgk",teksKey:"teks7",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Pesan dan nilai apa yang terkandung dalam cerpen 'Dua Sisi Jendela'?",
+   opsi:["A. Keterbatasan fisik tidak menghalangi seseorang untuk menikmati keindahan dunia","B. Persahabatan sejati bisa terjalin tanpa harus saling bertatap muka","C. Keindahan hidup bisa ditemukan dengan cara berbagi perspektif yang berbeda","D. Orang tua sebaiknya tinggal di panti jompo agar mendapat teman sebaya"],
+   jawaban:["A","B","C"],
+   pembahasan:["Bu Mira tidak bisa melihat, Pak Hasan tidak mendengar suara alam — tapi keduanya bisa menikmati keindahan → A BENAR","Mereka berteman hanya melalui suara menembus tembok tanpa pernah bertatap muka → B BENAR","Dengan berbagi apa yang dilihat dan didengar, dunia mereka 'jauh lebih luas' → C BENAR","Pesan tentang tinggal di panti jompo tidak ada dalam cerpen → D SALAH"],
+   jawabanFinal:"✅ Jawaban: A, B, C"},
+
+  {no:21,tipe:"bs",teksKey:"teks7",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah tentang alur dan tokoh dalam cerpen yang tepat?",
+   pernyataan:[
+     {label:"A",teks:"Konflik utama dalam cerpen adalah kesepian yang dirasakan Pak Hasan dan Bu Mira di panti jompo.",jawaban:"Benar",pemb:"Kedua tokoh hidup terpisah di kamar masing-masing tanpa koneksi emosional sampai peristiwa pengetukan dinding — kesepian adalah latar konflik yang mendorong cerita ✓"},
+     {label:"B",teks:"Surat yang ditinggalkan Bu Mira menunjukkan bahwa ia pernah melihat kupu-kupu kuning secara langsung.",jawaban:"Salah",pemb:"Bu Mira tidak pernah bisa melihat kupu-kupu kuning karena penglihatannya sudah tidak baik. Ia membayangkannya berdasarkan cerita Pak Hasan ✗"},
+     {label:"C",teks:"Sudut pandang yang digunakan dalam cerpen adalah sudut pandang orang ketiga yang tidak terlibat langsung.",jawaban:"Benar",pemb:"Penulis menggunakan kata ganti 'mereka', 'Pak Hasan', 'Bu Mira' — bukan 'aku' → sudut pandang orang ketiga ✓"}
+   ]},
+
+  // ── SOAL 22–24: Teks Fast Fashion ────────────────────
+  {no:22,tipe:"pgk",teksKey:"teks8",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Pernyataan manakah yang merupakan FAKTA (bukan opini) berdasarkan teks?",
+   opsi:["A. Industri fashion menghasilkan 10% emisi karbon global","B. Fast fashion adalah masalah terbesar yang dihadapi dunia saat ini","C. Serat sintetis seperti poliester tidak dapat terurai secara alami","D. Membeli pakaian bekas adalah pilihan terbaik untuk semua orang"],
+   jawaban:["A","C"],
+   pembahasan:["10% emisi karbon adalah data yang bisa diverifikasi → FAKTA → A BENAR","'Masalah terbesar' adalah penilaian subjektif yang tidak didukung data → OPINI → B SALAH","Sifat poliester yang tidak terurai adalah fakta ilmiah → C BENAR","'Terbaik untuk semua orang' adalah klaim yang terlalu absolut dan tidak didukung → OPINI → D SALAH"],
+   jawabanFinal:"✅ Jawaban: A, C"},
+
+  {no:23,tipe:"pg",teksKey:"teks8",
+   tanya:"Berdasarkan teks, mengapa serat sintetis menjadi ancaman serius bagi lingkungan?",
+   opsi:["Karena serat sintetis membutuhkan bahan baku minyak bumi yang tidak terbarukan","Karena serat mikro dari serat sintetis mencemari air dan masuk ke rantai makanan saat pakaian dicuci","Karena pakaian berbahan sintetis cepat rusak sehingga lebih sering dibuang","Karena produksi serat sintetis menghasilkan lebih banyak emisi karbon dari produksi katun"],
+   jawaban:"B",
+   pembahasan:["Teks menyebutkan: 'Ketika dicuci, serat-serat mikro ini terlepas dan mencemari saluran air, berakhir di lautan, dan pada akhirnya masuk ke dalam rantai makanan.'","Ini adalah alasan utama yang disebutkan dalam teks mengapa serat sintetis berbahaya."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:24,tipe:"bs",teksKey:"teks8",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan isi teks?",
+   pernyataan:[
+     {label:"A",teks:"Industri fashion adalah pencemar lingkungan terbesar pertama di dunia, melampaui industri minyak.",jawaban:"Salah",pemb:"Teks menyebutkan industri fashion menempati 'posisi KEDUA setelah industri minyak' — bukan terbesar pertama ✗"},
+     {label:"B",teks:"Merek fast fashion bisa meluncurkan jauh lebih banyak koleksi per tahun dibanding merek fashion tradisional.",jawaban:"Benar",pemb:"Teks: fast fashion bisa 52 koleksi/tahun vs merek tradisional 2–4 koleksi/tahun → jauh lebih banyak ✓"},
+     {label:"C",teks:"Salah satu solusi yang disebutkan teks adalah mendukung merek yang berkomitmen pada fashion berkelanjutan.",jawaban:"Benar",pemb:"Teks: 'mendukung merek-merek yang berkomitmen pada praktik fashion berkelanjutan adalah langkah-langkah yang bisa diambil' ✓"}
+   ]},
+
+  // ── SOAL 25–27: Teks Wayang ──────────────────────────
+  {no:25,tipe:"pg",teksKey:"teks9",
+   tanya:"Kerangka isi teks yang paling tepat berdasarkan urutan paragraf adalah ....",
+   opsi:[
+     "A. Pengakuan UNESCO → Nilai Filosofis Wayang → Tantangan di Era Modern → Pro-Kontra Inovasi",
+     "B. Pro-Kontra Inovasi → Tantangan Era Modern → Pengakuan UNESCO → Nilai Filosofis",
+     "C. Nilai Filosofis Wayang → Pengakuan UNESCO → Inovasi → Tantangan Era Modern",
+     "D. Tantangan Era Modern → Inovasi → Pengakuan UNESCO → Nilai Filosofis"
+   ],
+   jawaban:"A",
+   pembahasan:["Par.1: Pengakuan UNESCO 2003","Par.2: Nilai dan filosofis wayang","Par.3: Tantangan di era modern","Par.4: Pro dan kontra inovasi wayang → Kerangka A paling sesuai"],
+   jawabanFinal:"✅ Jawaban: A"},
+
+  {no:26,tipe:"pgk",teksKey:"teks9",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Strategi inovasi apa yang dilakukan dalang muda untuk mempertahankan relevansi wayang?",
+   opsi:["A. Mempersingkat durasi pertunjukan dari 8–10 jam","B. Mengintegrasikan musik elektronik","C. Mengganti lakon dari Mahabharata ke cerita fiksi modern sepenuhnya","D. Memadukan cerita wayang dengan isu-isu kontemporer"],
+   jawaban:["A","B","D"],
+   pembahasan:["Teks: 'mempersingkat durasi' → A BENAR","Teks: 'mengintegrasikan musik elektronik' → B BENAR","Teks tidak menyebutkan penggantian lakon sepenuhnya — hanya mengintegrasikan isu kontemporer → C SALAH","Teks: 'memadukan cerita wayang dengan isu-isu kontemporer' → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, B, D"},
+
+  {no:27,tipe:"bs",teksKey:"teks9",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan informasi dalam teks?",
+   pernyataan:[
+     {label:"A",teks:"UNESCO mengakui wayang kulit sebagai warisan budaya karena nilai hiburannya semata.",jawaban:"Salah",pemb:"Teks: UNESCO menilai wayang karena 'kedalaman filosofis, artistik, dan nilai kemanusiaan' — bukan semata hiburan ✗"},
+     {label:"B",teks:"Ada pihak yang menganggap inovasi wayang sebagai bentuk pengkhianatan terhadap tradisi.",jawaban:"Benar",pemb:"Teks: 'Ada yang menganggapnya sebagai pengkhianatan terhadap tradisi' ✓"},
+     {label:"C",teks:"Pandangan yang mendukung inovasi wayang beranggapan bahwa perubahan kecil lebih baik daripada kepunahan.",jawaban:"Benar",pemb:"Teks: 'lebih baik wayang berubah sedikit daripada punah sama sekali' — ini pandangan pendukung inovasi ✓"}
+   ]},
+
+  // ── SOAL 28–30: Cerpen Balon ──────────────────────────
+  {no:28,tipe:"pg",teksKey:"teks10",
+   tanya:"Apa makna yang terkandung dalam ucapan kakek, 'Bukan warnanya yang membuat balon bisa terbang. Tapi apa yang ada di dalamnya'?",
+   opsi:["Balon perlu diisi gas helium agar bisa terbang ke langit","Kemampuan dan kualitas sejati seseorang ada pada karakter dalamnya, bukan penampilan luar","Warna balon tidak memengaruhi daya apung di udara berdasarkan hukum fisika","Seseorang harus memiliki kepribadian yang kuat untuk bisa sukses dalam hidupnya"],
+   jawaban:"B",
+   pembahasan:["Ucapan kakek menggunakan balon sebagai metafora untuk manusia.","'Warna' melambangkan penampilan luar; 'apa yang ada di dalamnya' melambangkan karakter dan kualitas batin.","Pesan utamanya: nilai seseorang ditentukan oleh kualitas dalamnya, bukan penampilannya."],
+   jawabanFinal:"✅ Jawaban: B"},
+
+  {no:29,tipe:"pgk",teksKey:"teks10",
+   instruksi:"Pilih semua jawaban yang BENAR! Jawaban benar lebih dari satu.",
+   tanya:"Mengapa percakapan antara kakek dan anak kecil berdampak pada ibu yang duduk di bangku taman?",
+   opsi:["A. Ibu itu sedang dalam kondisi emosional yang rapuh setelah kehilangan pekerjaannya","B. Ibu itu adalah ibu dari anak kecil yang bertanya kepada kakek","C. Metafora balon hitam menginspirasinya bahwa nilai diri tidak ditentukan oleh situasi luar","D. Ibu itu tidak sengaja mendengar percakapan yang menyentuh hatinya"],
+   jawaban:["A","C","D"],
+   pembahasan:["Teks: 'Perempuan yang sudah sebulan tidak keluar rumah karena merasa tidak berguna setelah kehilangan pekerjaannya' → kondisi rapuh → A BENAR","Teks tidak menyebutkan bahwa ibu itu adalah ibu si anak kecil → B tidak didukung teks","Balon hitam = seseorang yang dinilai kurang karena penampilan tapi tetap bisa 'terbang' → relevan dengan kondisi ibu → C BENAR","'Ada seorang ibu di bangku taman yang mendengar percakapan itu' → tidak sengaja mendengar → D BENAR"],
+   jawabanFinal:"✅ Jawaban: A, C, D"},
+
+  {no:30,tipe:"bs",teksKey:"teks10",
+   instruksi:"Tentukan BENAR atau SALAH untuk setiap pernyataan berikut!",
+   tanya:"Pernyataan manakah yang sesuai dengan isi atau pesan cerpen?",
+   pernyataan:[
+     {label:"A",teks:"Pesan utama cerpen adalah bahwa kebaikan kecil yang tulus dapat memberikan dampak besar bagi orang lain tanpa disadari.",jawaban:"Benar",pemb:"Kakek hanya berjualan balon dan berbicara sederhana, tapi percakapannya mengubah mood seorang ibu yang sedang dalam kondisi terendah → kebaikan kecil berdampak besar tanpa disadari ✓"},
+     {label:"B",teks:"Anak kecil dalam cerita sepenuhnya memahami makna filosofis di balik ucapan kakek.",jawaban:"Salah",pemb:"Teks: 'Ia mengangguk pelan, meski mungkin belum sepenuhnya mengerti' → anak kecil belum sepenuhnya memahami ✗"},
+     {label:"C",teks:"Senyum ibu di akhir cerita menggambarkan adanya harapan yang tumbuh kembali setelah lama padam.",jawaban:"Benar",pemb:"'Untuk pertama kalinya dalam sebulan, ia tersenyum' setelah melihat balon hitam terbang → senyum itu melambangkan harapan yang mulai kembali ✓"}
+   ]}
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let current = 0;
+let answers = new Array(soalData.length).fill(null);
+let submitted = false;
+let timeLeft = 75 * 60;
+let timerInterval;
+
+// ═══════════════════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════════════════
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const m = String(Math.floor(timeLeft/60)).padStart(2,'0');
+    const s = String(timeLeft%60).padStart(2,'0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+    if(timeLeft <= 300) document.getElementById('timer').classList.add('urgent');
+    if(timeLeft <= 0) { clearInterval(timerInterval); submitAll(); }
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATOR
+// ═══════════════════════════════════════════════════════
+function buildNavigator() {
+  const grid = document.getElementById('nav-grid');
+  let html = '';
+  soalData.forEach((s,i) => {
+    const cls = s.tipe==='pgk'?'pgk':s.tipe==='bs'?'bs-type':'';
+    html += `<button class="nav-btn ${cls}" id="nav-${i}" onclick="goTo(${i})">${i+1}</button>`;
+  });
+  grid.innerHTML = html;
+}
+
+function updateNavigator() {
+  const done = soalData.filter((s,i)=>isAnswered(s,answers[i])).length;
+  document.getElementById('progress-text').textContent = `Soal ${current+1} dari ${soalData.length}`;
+  document.getElementById('answered-count').textContent = `${done} dijawab`;
+  const pct = ((current+1)/soalData.length)*100;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  soalData.forEach((s,i) => {
+    const btn = document.getElementById(`nav-${i}`);
+    btn.classList.remove('answered','active');
+    if(i===current) btn.classList.add('active');
+    else if(isAnswered(s,answers[i])) btn.classList.add('answered');
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER SOAL
+// ═══════════════════════════════════════════════════════
+function goTo(idx) {
+  current = idx;
+  renderSoal();
+  updateNavigator();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderSoal() {
+  const s = soalData[current];
+  const card = document.getElementById('soal-card');
+  const teks = teksData[s.teksKey];
+  const tipeBadge = {pg:'🔵 PG Biasa',pgk:'🟡 PG Kompleks',bs:'🟢 Benar/Salah'};
+  const tipeClass = {pg:'tipe-pg',pgk:'tipe-pgk',bs:'tipe-bs'};
+
+  let html = `<div class="soal-meta">
+    <span class="soal-num">No. ${s.no}</span>
+    <span class="tipe-badge ${tipeClass[s.tipe]}">${tipeBadge[s.tipe]}</span>
+  </div>`;
+
+  if(teks) {
+    html += `<div class="teks-box">
+      <div style="font-size:10px;color:#059669;font-weight:700;margin-bottom:6px">${teks.label}</div>
+      ${teks.isi}
+    </div>`;
+  }
+
+  if(s.instruksi) html += `<div class="instruksi">⚠️ ${s.instruksi}</div>`;
+  if(s.tanya) html += `<div class="pertanyaan">${s.tanya.replace(/\n/g,'<br>')}</div>`;
+
+  if(s.tipe==='pg') {
+    const labels=['A','B','C','D'];
+    html += `<div class="options">`;
+    s.opsi.forEach((o,i) => {
+      const lbl=labels[i], sel=answers[current]===lbl;
+      html += `<button class="option-btn ${sel?'selected':''} ${submitted?'disabled':''}" onclick="selectPG('${lbl}')">
+        <span class="opt-label">${lbl}</span><span>${o}</span></button>`;
+    });
+    html += `</div>`;
+  } else if(s.tipe==='pgk') {
+    const labels=['A','B','C','D'];
+    const curAns=answers[current]||[];
+    html += `<div class="options">`;
+    s.opsi.forEach((o,i) => {
+      const lbl=labels[i], sel=curAns.includes(lbl);
+      html += `<button class="option-btn pgk-opt ${sel?'selected':''} ${submitted?'disabled':''}" onclick="selectPGK('${lbl}')">
+        <span class="opt-label">${sel?'✓':lbl}</span><span>${o}</span></button>`;
+    });
+    html += `</div>`;
+  } else if(s.tipe==='bs') {
+    const curAns=answers[current]||{};
+    html += `<table class="bs-table"><thead><tr><th>#</th><th>Pernyataan</th><th>Benar</th><th>Salah</th></tr></thead><tbody>`;
+    s.pernyataan.forEach(p => {
+      const v=curAns[p.label]||'';
+      const dis=submitted?'disabled':'';
+      html += `<tr><td class="bs-label">${p.label}</td>
+        <td>${p.teks}</td>
+        <td><div class="bs-radio benar"><input type="radio" name="bs-${current}-${p.label}" id="bs-${current}-${p.label}-B" value="Benar" ${v==='Benar'?'checked':''} ${dis} onchange="selectBS('${p.label}','Benar')"><label for="bs-${current}-${p.label}-B">✓</label></div></td>
+        <td><div class="bs-radio salah"><input type="radio" name="bs-${current}-${p.label}" id="bs-${current}-${p.label}-S" value="Salah" ${v==='Salah'?'checked':''} ${dis} onchange="selectBS('${p.label}','Salah')"><label for="bs-${current}-${p.label}-S">✗</label></div></td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+
+  if(submitted) html += renderPembahasan(s);
+  card.innerHTML = html;
+
+  const actions = document.getElementById('actions');
+  let actHtml = '';
+  if(!submitted) {
+    actHtml += `<button class="btn btn-outline" onclick="goTo(${Math.max(0,current-1)})" ${current===0?'disabled':''}>← Sebelumnya</button>`;
+    actHtml += `<button class="btn btn-primary" onclick="goTo(${Math.min(soalData.length-1,current+1)})" ${current===soalData.length-1?'disabled':''}>Selanjutnya →</button>`;
+    actHtml += `<button class="btn btn-accent" onclick="confirmSubmit()" style="margin-left:auto">🏁 Kumpulkan</button>`;
+  } else {
+    actHtml += `<button class="btn btn-outline" onclick="goTo(${Math.max(0,current-1)})" ${current===0?'disabled':''}>← Sebelumnya</button>`;
+    actHtml += `<button class="btn btn-primary" onclick="goTo(${Math.min(soalData.length-1,current+1)})" ${current===soalData.length-1?'disabled':''}>Selanjutnya →</button>`;
+  }
+  actions.innerHTML = actHtml;
+}
+
+function renderPembahasan(s) {
+  let html = `<div class="pembahasan show"><div class="pemb-header">💡 Pembahasan</div>`;
+  if(s.tipe!=='bs') {
+    if(s.pembahasan) s.pembahasan.forEach(l => { html += `<div class="step">${l}</div>`; });
+    if(s.jawabanFinal) html += `<div class="jawaban-final">${s.jawabanFinal}</div>`;
+  } else {
+    s.pernyataan.forEach(p => {
+      const cls = p.jawaban.toLowerCase()==='benar'?'benar':'salah';
+      html += `<div class="bs-pemb-row"><span class="bs-pemb-label">${p.label}.</span><span class="bs-pemb-jawaban ${cls}">${p.jawaban.toUpperCase()}</span>${p.pemb}</div>`;
+    });
+  }
+  html += `</div>`;
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════
+// ANSWER SELECTION
+// ═══════════════════════════════════════════════════════
+function selectPG(lbl) {
+  if(submitted) return;
+  answers[current] = lbl;
+  updateNavigator(); renderSoal();
+}
+function selectPGK(lbl) {
+  if(submitted) return;
+  if(!answers[current]) answers[current] = [];
+  const arr = answers[current];
+  const idx = arr.indexOf(lbl);
+  if(idx>-1) arr.splice(idx,1); else arr.push(lbl);
+  if(arr.length===0) answers[current]=null;
+  updateNavigator(); renderSoal();
+}
+function selectBS(pLabel, val) {
+  if(submitted) return;
+  if(!answers[current]) answers[current]={};
+  answers[current][pLabel] = val;
+  updateNavigator();
+}
+
+// ═══════════════════════════════════════════════════════
+// SUBMIT & SCORE
+// ═══════════════════════════════════════════════════════
+function confirmSubmit() {
+  const done = soalData.filter((s,i)=>isAnswered(s,answers[i])).length;
+  const unanswered = soalData.length - done;
+  if(unanswered>0 && !confirm(`Masih ada ${unanswered} soal yang belum dijawab.\nYakin ingin mengumpulkan?`)) return;
+  submitAll();
+}
+
+function isAnswered(s, a) {
+  if(!a) return false;
+  if(s.tipe==='pg') return typeof a === 'string';
+  if(s.tipe==='pgk') return Array.isArray(a) && a.length > 0;
+  if(s.tipe==='bs') return s.pernyataan.every(p => a[p.label]);
+  return false;
+}
+function isCorrect(s, a) {
+  if(!isAnswered(s,a)) return false;
+  if(s.tipe==='pg') return a === s.jawaban;
+  if(s.tipe==='pgk') { const sort=arr=>[...arr].sort().join(','); return sort(a)===sort(s.jawaban); }
+  if(s.tipe==='bs') return s.pernyataan.every(p => a[p.label] === p.jawaban);
+  return false;
+}
+function calculateScore() {
+  let correct=0, skip=0, wrong=0;
+  soalData.forEach((s,i) => {
+    const a=answers[i];
+    if(!isAnswered(s,a)) skip++;
+    else if(isCorrect(s,a)) correct++;
+    else wrong++;
+  });
+  return {correct, wrong, skip};
+}
+
+// ═══════════════════════════════════════════════════════
+// DONUT CHART – Canvas-based, mobile-safe, perfectly centered
+// ═══════════════════════════════════════════════════════
+function drawDonut(canvasId, correct, wrong, skip, total, score) {
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const size = canvas.offsetWidth;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const cx = size / 2, cy = size / 2;
+  const r = size * 0.36;
+  const lineW = size * 0.13;
+
+  // Data segments: [value, color]
+  const segs = [
+    [correct, '#059669'],
+    [wrong,   '#ef4444'],
+    [skip,    '#cbd5e1']
+  ].filter(s => s[0] > 0);
+
+  const tau = 2 * Math.PI;
+  let startAngle = -Math.PI / 2; // start at top
+
+  if(segs.length === 0) {
+    // All zero — draw grey ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, tau);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = lineW;
+    ctx.stroke();
+  } else {
+    segs.forEach(([val, color]) => {
+      const sweep = (val / total) * tau;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, startAngle + sweep);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineW;
+      ctx.lineCap = 'butt';
+      ctx.stroke();
+      startAngle += sweep;
+    });
+  }
+
+  // Center text
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0d1b3e';
+  ctx.font = `800 ${size*0.17}px 'JetBrains Mono', monospace`;
+  ctx.fillText(score, cx, cy - size*0.04);
+  ctx.font = `600 ${size*0.08}px 'Plus Jakarta Sans', sans-serif`;
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('/ 100', cx, cy + size*0.09);
+}
+
+// ═══════════════════════════════════════════════════════
+// SUBMIT ALL
+// ═══════════════════════════════════════════════════════
+function submitAll() {
+  clearInterval(timerInterval);
+  submitted = true;
+  examActive = false; // Hentikan lock setelah selesai
+  document.getElementById('soal-area').style.display='none';
+  document.getElementById('nav-grid').parentElement.style.display='none';
+  document.getElementById('lock-badge').style.display='none';
+
+  const {correct,wrong,skip} = calculateScore();
+  const score = Math.round((correct/soalData.length)*100);
+
+  let emoji,predikat,pc;
+  if(score>=90){emoji='🏆';predikat='Luar Biasa!';pc='#065f46';}
+  else if(score>=75){emoji='🌟';predikat='Sangat Bagus!';pc='#1d4ed8';}
+  else if(score>=60){emoji='👍';predikat='Cukup Baik';pc='#b45309';}
+  else if(score>=40){emoji='📚';predikat='Perlu Belajar Lagi';pc='#dc2626';}
+  else{emoji='💪';predikat='Jangan Menyerah!';pc='#7c3aed';}
+
+  const rs = document.getElementById('result-screen');
+  rs.style.display='block';
+  rs.innerHTML = `
+    <div class="result-emoji">${emoji}</div>
+    <div class="result-title">Latihan Selesai!</div>
+    <div class="result-sub">TKA Bahasa Indonesia SMP – 30 Soal</div>
+    <div class="score-big" style="color:var(--emerald)">${score}</div>
+    <div class="score-label">dari 100 poin</div>
+    <span class="predikat" style="background:${pc}20;color:${pc};border:2px solid ${pc}40">${predikat}</span>
+
+    <div class="donut-section">
+      <div class="donut-section-title">Laporan Skor</div>
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div class="donut-container">
+          <canvas id="donut-canvas" style="width:100%;height:100%;display:block;"></canvas>
+        </div>
+        <div class="donut-legend">
+          <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#059669"></div>Benar: <b style="color:#059669">${correct}</b></div>
+          <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#ef4444"></div>Salah: <b style="color:#ef4444">${wrong}</b></div>
+          <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#cbd5e1"></div>Belum Dijawab: <b style="color:#64748b">${skip}</b></div>
+        </div>
+        <div class="donut-total">Total Soal: <b>${soalData.length}</b></div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box correct-box"><div class="stat-num">${correct}</div><div class="stat-lbl">✅ Benar</div></div>
+      <div class="stat-box wrong-box"><div class="stat-num">${wrong}</div><div class="stat-lbl">❌ Salah</div></div>
+      <div class="stat-box skip-box"><div class="stat-num">${skip}</div><div class="stat-lbl">⏭ Dilewati</div></div>
+    </div>
+
+    ${violationCount > 0 ? `<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:10px;padding:10px 14px;margin-bottom:20px;font-size:13px;color:#856404">
+      ⚠️ Kamu tercatat melakukan <b>${violationCount} pelanggaran</b> keluar halaman selama ujian.
+    </div>` : ''}
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="showReview()">📋 Lihat Pembahasan</button>
+      <button class="btn btn-accent" onclick="location.reload()">🔄 Ulangi Latihan</button>
+    </div>`;
+
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  // Draw canvas after DOM render
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      drawDonut('donut-canvas', correct, wrong, skip, soalData.length, score);
+    });
+  });
+}
+
+function showReview() {
+  const rev = document.getElementById('review-section');
+  rev.style.display='block';
+  let html=`<h2 style="font-size:18px;font-weight:800;color:var(--navy);margin-bottom:16px">📋 Review Pembahasan Lengkap</h2>`;
+  soalData.forEach((s,i) => {
+    const a=answers[i];
+    let status='skip';
+    if(isAnswered(s,a)) status=isCorrect(s,a)?'correct':'wrong';
+    const tipeBadge={pg:'PG Biasa',pgk:'PG Kompleks',bs:'Benar/Salah'};
+    html+=`<div class="review-item ${status}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span class="soal-num">No. ${s.no}</span>
+        <span class="tipe-badge tipe-${s.tipe}" style="font-size:10px">${tipeBadge[s.tipe]}</span>
+        <span style="margin-left:auto;font-size:12px;font-weight:700;color:${status==='correct'?'var(--emerald)':status==='wrong'?'var(--red)':'var(--muted)'}">
+          ${status==='correct'?'✅ Benar':status==='wrong'?'❌ Salah':'⏭ Dilewati'}</span>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px">${s.tanya?s.tanya.replace(/\n/g,'<br>'):''}</div>
+      ${renderPembahasan(s)}
+    </div>`;
+  });
+  rev.innerHTML=html;
+  rev.scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+buildNavigator();
+updateNavigator();
+renderSoal();
+startTimer();
+</script>
+</body>
+</html>
